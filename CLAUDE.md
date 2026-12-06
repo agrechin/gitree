@@ -65,7 +65,8 @@ task security           # gosec + govulncheck for every release target
 
 Releases are published by CI (`.github/workflows/release.yml`) on a `v*` tag pushed from `main`.
 The darwin binaries are signed with a Developer ID certificate and notarized by GoReleaser (quill);
-the workflow fails if any `MACOS_*` signing secret is missing.
+the workflow fails if any `MACOS_*` signing secret is missing. The signing secrets and `TAP_GITHUB_TOKEN` live in the
+`release` environment, which only `v*` tags can deploy to and which waits for the owner's approval.
 
 ```bash
 task release:check      # Validate .goreleaser.yaml
