@@ -4,11 +4,10 @@
 [![Release](https://github.com/agrechin/gitree/actions/workflows/release.yml/badge.svg)](https://github.com/agrechin/gitree/actions/workflows/release.yml)
 [![Gitleaks](https://github.com/agrechin/gitree/actions/workflows/gitleaks.yml/badge.svg)](https://github.com/agrechin/gitree/actions/workflows/gitleaks.yml)
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/agrechin/gitree)](https://goreportcard.com/report/github.com/agrechin/gitree)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agrechin/gitree/badge)](https://scorecard.dev/viewer/?uri=github.com/agrechin/gitree)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/11496/badge)](https://www.bestpractices.dev/projects/11496)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fagrechin%2Fgitree.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fagrechin%2Fgitree?ref=badge_shield)
+[![FOSSA Status](https://app.fossa.com/api/projects/custom%2B6233%2Fgithub.com%2Fagrechin%2Fgitree.svg?type=shield&issueType=license)](https://app.fossa.com/projects/custom%2B6233%2Fgithub.com%2Fagrechin%2Fgitree?ref=badge_shield&issueType=license)
 
 **gitree** is a CLI tool that recursively scans directories for Git repositories and displays them in a tree structure with inline status information.
 
