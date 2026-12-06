@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -40,18 +41,14 @@ func (e *gitError) Unwrap() error {
 
 // runGit runs git with args inside repoPath and returns its stdout.
 //
-// The environment confines repository discovery to repoPath itself (a broken repository never resolves to
-// an enclosing one), disables optional index locks so scanning never blocks the user's own git commands,
-// and disables credential prompts. The child also runs in its own session, so ssh cannot prompt on the terminal,
-// and cancellation kills every process git started.
+// The environment drops inherited repository selectors such as GIT_DIR, confines repository discovery to
+// repoPath itself (a broken repository never resolves to an enclosing one), disables optional index locks so
+// scanning never blocks the user's own git commands, and disables credential prompts. The child also runs in its
+// own session, so ssh cannot prompt on the terminal, and cancellation kills every process git started.
 func runGit(ctx context.Context, repoPath string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", args...) //nolint:gosec // G204: fixed executable, arguments are built by gitree
 	cmd.Dir = repoPath
-	cmd.Env = append(os.Environ(),
-		"GIT_CEILING_DIRECTORIES="+filepath.Dir(repoPath),
-		"GIT_OPTIONAL_LOCKS=0",
-		"GIT_TERMINAL_PROMPT=0",
-	)
+	cmd.Env = gitEnv(repoPath)
 	cmd.WaitDelay = pipeDrainTimeout
 	detach(cmd)
 
@@ -68,6 +65,36 @@ func runGit(ctx context.Context, repoPath string, args ...string) ([]byte, error
 	}
 
 	return stdout.Bytes(), nil
+}
+
+// gitEnv returns the inherited environment without repository selectors, plus gitree's isolation settings.
+func gitEnv(repoPath string) []string {
+	env := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		name, _, _ := strings.Cut(entry, "=")
+
+		return isRepoSelector(name)
+	})
+
+	return append(env,
+		"GIT_CEILING_DIRECTORIES="+filepath.Dir(repoPath),
+		"GIT_OPTIONAL_LOCKS=0",
+		"GIT_TERMINAL_PROMPT=0",
+	)
+}
+
+// isRepoSelector reports whether a variable points git at a specific repository, work tree, index or object
+// store. gitree inherits these when run from a git hook, and they override cmd.Dir. The list is
+// `git rev-parse --local-env-vars`, the variables git clears itself when it switches repositories, minus
+// GIT_CONFIG_PARAMETERS and GIT_CONFIG_COUNT, which carry configuration (`git -c`) rather than a location.
+func isRepoSelector(name string) bool {
+	switch name {
+	case "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_OBJECT_DIRECTORY", "GIT_DIR", "GIT_WORK_TREE",
+		"GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS",
+		"GIT_REPLACE_REF_BASE", "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_COMMON_DIR":
+		return true
+	default:
+		return false
+	}
 }
 
 // relevantLine picks the line of git's stderr that explains a failure.

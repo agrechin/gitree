@@ -143,6 +143,22 @@ func TestExtract_DetectsIntentToAddFiles(t *testing.T) {
 	assert.True(t, status.HasChanges)
 }
 
+// Variables like GIT_DIR, set when gitree runs from a git hook, must not redirect git to the caller's repository.
+func TestExtract_IgnoresInheritedRepositorySelectors(t *testing.T) {
+	caller := createTestRepoWithState(t, "basic")
+	scanned := createTestRepoWithState(t, "basic")
+	testgit.Run(t, scanned, "switch", "--quiet", "--create", "feature")
+
+	t.Setenv("GIT_DIR", filepath.Join(caller, ".git"))
+	t.Setenv("GIT_WORK_TREE", caller)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(caller, ".git", "index"))
+
+	status, err := extractPath(t, scanned)
+
+	require.NoError(t, err)
+	assert.Equal(t, "feature", status.Branch)
+}
+
 func TestExtract_HandlesBareRepositories(t *testing.T) {
 	repoPath := createTestRepoWithState(t, "bare")
 
