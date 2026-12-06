@@ -10,17 +10,14 @@ permissions: {}
 jobs:
   claude-review:
     timeout-minutes: 10
+    # Runs in the base repo with secrets, so gate on the commenter, not the PR author:
+    # anyone can leave a review comment on the owner's PR.
     if: |
-      (
-        github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')
-      ) &&
-      (
-        github.actor == github.repository_owner ||
-        github.event.pull_request.author_association == 'OWNER' ||
-        github.event.pull_request.author_association == 'MEMBER'
-      ) &&
       github.repository_owner == 'agrechin' &&
-      github.event.repository.fork == false
+      github.event.repository.fork == false &&
+      github.actor == github.repository_owner &&
+      github.event.comment.author_association == 'OWNER' &&
+      contains(github.event.comment.body, '@claude')
     runs-on: ubuntu-latest
     permissions:
       contents: read

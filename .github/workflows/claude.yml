@@ -2,7 +2,7 @@
 name: claude
 
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] owner-only gate in jobs.claude.if
     types: [created]
   pull_request_review_comment:
     types: [created]
@@ -20,38 +20,22 @@ concurrency:
 jobs:
   claude:
     timeout-minutes: 15
+    # These events run in the base repo with secrets and skip the fork PR approval
+    # policy, so only the owner may trigger Claude: check who acted (the commenter,
+    # reviewer or issue author), not who wrote the PR or issue being commented on.
     if: |
-      (
-        (
-          (
-            (
-              github.event_name == 'pull_request_review' ||
-              github.event_name == 'pull_request_review_comment'
-            ) &&
-            (
-              github.event.pull_request.author_association == 'OWNER' ||
-              github.event.pull_request.author_association == 'MEMBER'
-            )
-          ) ||
-          (
-            (
-              github.event_name == 'issue_comment' ||
-              github.event_name == 'issues'
-            ) &&
-            (
-              github.event.issue.author_association == 'OWNER' ||
-              github.event.issue.author_association == 'MEMBER'
-            )
-          )
-        )
-      ) &&
-      (
-        github.actor == github.repository_owner ||
-        github.event.pull_request.author_association == 'OWNER' ||
-        github.event.pull_request.author_association == 'MEMBER'
-      ) &&
       github.repository_owner == 'agrechin' &&
-      github.event.repository.fork == false
+      github.event.repository.fork == false &&
+      github.actor == github.repository_owner && (
+        (github.event_name == 'issue_comment' &&
+          github.event.comment.author_association == 'OWNER') ||
+        (github.event_name == 'pull_request_review_comment' &&
+          github.event.comment.author_association == 'OWNER') ||
+        (github.event_name == 'pull_request_review' &&
+          github.event.review.author_association == 'OWNER') ||
+        (github.event_name == 'issues' &&
+          github.event.issue.author_association == 'OWNER')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
