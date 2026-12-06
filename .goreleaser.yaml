@@ -32,7 +32,7 @@ builds:
       - -s
       - -w
       - -X main.version={{ .Version }}
-      - -X main.commit={{ .Commit }}
+      - -X main.commit={{ .ShortCommit }}
       - -X main.buildTime={{ .Date }}
     main: ./cmd/gitree
     binary: gitree
