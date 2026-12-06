@@ -64,7 +64,7 @@ func (r *Repository) Validate() error {
 type GitStatus struct {
 	Branch     string // Current branch name or "DETACHED" if HEAD is detached
 	IsDetached bool   // Whether HEAD is in detached state
-	HasRemote  bool   // Whether repository has a remote configured
+	HasRemote  bool   // Whether the current branch tracks an existing upstream branch
 	Ahead      int    // Number of commits ahead of remote
 	Behind     int    // Number of commits behind remote
 	HasStashes bool   // Whether repository has stashed changes
@@ -113,7 +113,7 @@ func (g *GitStatus) Format() string {
 	//   - [[ main | ↑2 ↓1 ]] - 2 commits ahead, 1 behind (yellow brackets)
 	//   - [[ develop | $ * ]] - Has stashes and uncommitted changes (yellow brackets)
 	//   - [[ DETACHED ]] - Detached HEAD state (yellow brackets)
-	//   - [[ main | ○ ]] - No remote configured (yellow brackets)
+	//   - [[ main | ○ ]] - No upstream branch tracked (yellow brackets)
 	//   - [[ main | error ]] - Partial error retrieving status (yellow brackets)
 	//   - [[ main | fetch-err ]] - Fetch from origin failed (yellow brackets)
 	//   - [[ N/A | error ]] - Error retrieving status (N/A and error are red, yellow brackets)

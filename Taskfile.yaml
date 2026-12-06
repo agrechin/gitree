@@ -171,6 +171,7 @@ tasks:
     cmds:
       - for: [FuzzGitStatusFormat, FuzzGitStatusValidate]
         cmd: '{{.GO_ENV}} go test -run=^$ -fuzz=^{{.ITEM}}$ -fuzztime={{.FUZZ_TIME}} ./internal/models/'
+      - '{{.GO_ENV}} go test -run=^$ -fuzz=^FuzzParsePorcelainV2$ -fuzztime={{.FUZZ_TIME}} ./internal/gitstatus/'
 
   test:all:
     desc: Run all tests (unit + race + fuzz)
