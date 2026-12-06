@@ -50,7 +50,7 @@ jobs:
         github.event.pull_request.author_association == 'OWNER' ||
         github.event.pull_request.author_association == 'MEMBER'
       ) &&
-      github.repository_owner == 'andreygrechin' &&
+      github.repository_owner == 'agrechin' &&
       github.event.repository.fork == false
     runs-on: ubuntu-latest
     permissions:
