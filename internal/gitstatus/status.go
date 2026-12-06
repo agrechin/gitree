@@ -199,6 +199,7 @@ func printChanges(status *porcelainStatus) {
 	printFileList("Staged", status.staged)
 	printFileList("Modified", status.modified)
 	printFileList("Deleted", status.deleted)
+	printFileList("Intent-to-add", status.intentToAdd)
 	printFileList("Unmerged", status.unmerged)
 	printFileList("Untracked", status.untracked)
 }

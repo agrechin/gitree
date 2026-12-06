@@ -95,6 +95,8 @@ func TestParsePorcelainV2_RealGitOutput(t *testing.T) {
 	require.NoError(t, os.Remove(filepath.Join(repoPath, "deleted.txt")))
 	testgit.Run(t, repoPath, "mv", "renamed.txt", "name with spaces.txt")
 	testgit.WriteFile(t, repoPath, "new\nline.txt", "untracked")
+	testgit.WriteFile(t, repoPath, "planned.txt", "intent to add")
+	testgit.Run(t, repoPath, "add", "--intent-to-add", "planned.txt")
 
 	out, err := runGit(t.Context(), repoPath, "status", "--porcelain=v2", "--branch", "--show-stash", "-z")
 	require.NoError(t, err)
@@ -107,6 +109,7 @@ func TestParsePorcelainV2_RealGitOutput(t *testing.T) {
 	assert.Equal(t, []string{"deleted.txt"}, parsed.deleted)
 	assert.Equal(t, []string{"name with spaces.txt"}, parsed.staged)
 	assert.Equal(t, []string{"conflict.txt"}, parsed.unmerged)
+	assert.Equal(t, []string{"planned.txt"}, parsed.intentToAdd)
 	assert.Equal(t, []string{"new\nline.txt"}, parsed.untracked)
 	assert.True(t, parsed.gitStatus().HasChanges)
 }

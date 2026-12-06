@@ -29,16 +29,19 @@ type porcelainStatus struct {
 	ahead       int
 	behind      int
 	stashes     int
+	changes     int // every change record; the path lists below only feed debug output
 	staged      []string
 	modified    []string
 	deleted     []string
+	intentToAdd []string
 	unmerged    []string
 	untracked   []string
 }
 
 // hasChanges reports whether the index or the working tree differs from HEAD.
+// It counts records rather than categorized paths, so a status code gitree does not categorize still counts.
 func (p *porcelainStatus) hasChanges() bool {
-	return len(p.staged)+len(p.modified)+len(p.deleted)+len(p.unmerged)+len(p.untracked) > 0
+	return p.changes > 0
 }
 
 // gitStatus converts the parsed output to the display model.
@@ -83,8 +86,10 @@ func parsePorcelainV2(out []byte) (*porcelainStatus, error) {
 			var path string
 			path, err = changePath(record, unmergedFields)
 			status.unmerged = append(status.unmerged, path)
+			status.changes++
 		case '?':
 			status.untracked = append(status.untracked, strings.TrimPrefix(record, "? "))
+			status.changes++
 		case '!':
 			// Ignored files are only listed with --ignored.
 		default:
@@ -133,6 +138,7 @@ func (p *porcelainStatus) parseChange(record string, fields int) error {
 	if err != nil {
 		return err
 	}
+	p.changes++
 
 	xy := record[2 : 2+xyLen]
 	if xy[0] != '.' {
@@ -144,6 +150,8 @@ func (p *porcelainStatus) parseChange(record string, fields int) error {
 		p.modified = append(p.modified, path)
 	case 'D':
 		p.deleted = append(p.deleted, path)
+	case 'A': // intent-to-add: `git add -N`
+		p.intentToAdd = append(p.intentToAdd, path)
 	}
 
 	return nil

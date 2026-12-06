@@ -131,6 +131,18 @@ func TestExtract_DetectsUntrackedFilesWhenHiddenByConfig(t *testing.T) {
 	assert.True(t, status.HasChanges)
 }
 
+// `git add -N` leaves an intent-to-add entry (XY ".A") as the only change.
+func TestExtract_DetectsIntentToAddFiles(t *testing.T) {
+	repoPath := createTestRepoWithState(t, "basic")
+	testgit.WriteFile(t, repoPath, "planned.txt", "added later")
+	testgit.Run(t, repoPath, "add", "--intent-to-add", "planned.txt")
+
+	status, err := extractPath(t, repoPath)
+
+	require.NoError(t, err)
+	assert.True(t, status.HasChanges)
+}
+
 func TestExtract_HandlesBareRepositories(t *testing.T) {
 	repoPath := createTestRepoWithState(t, "bare")
 
