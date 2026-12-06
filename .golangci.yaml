@@ -39,6 +39,8 @@ linters:
     - testpackage
     - wrapcheck
     - nonamedreturns
+    - gomodguard
+    - gomodguard_v2
   settings:
     lll:
       line-length: 140
