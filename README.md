@@ -124,14 +124,16 @@ rm $(go env GOPATH)/bin/gitree
 ```bash
 git clone https://github.com/andreygrechin/gitree.git
 cd gitree
-make build
-bin/gitree
+task build
+.build/bin/gitree
 ```
 
 ## Build
 
+Development tasks use [Task](https://taskfile.dev) (`brew install go-task`). Run `task --list` to see them all.
+
 ```bash
-make build              # Build binary to bin/gitree
+task build              # Build binary to .build/bin/gitree
 ```
 
 ## Usage
@@ -139,7 +141,7 @@ make build              # Build binary to bin/gitree
 Run from any directory to scan for Git repositories:
 
 ```shell
-$ ./bin/gitree -h
+$ .build/bin/gitree -h
 gitree scans the current directory and its subdirectories for Git repositories,
 displays them in a tree structure with status information.
 
@@ -166,8 +168,11 @@ See [CLAUDE.md](CLAUDE.md) for build commands, architecture details, and develop
 ### Testing
 
 ```bash
-make test               # Run all tests
-make lint               # Format code and run linters
+task                    # Format, lint, test, and build (development cycle)
+task test               # Run unit tests
+task lint               # Run golangci-lint
+task check              # Full CI gate: lint, unit + race tests, security, build
+task hooks:install      # Run `task check` before every git push
 ```
 
 ### Project Governance

@@ -2,6 +2,7 @@
 version: 2
 
 project_name: gitree
+dist: .build/dist
 
 force_token: github
 
@@ -15,7 +16,8 @@ metadata:
   mod_timestamp: "{{ .CommitTimestamp }}"
 
 builds:
-  - env:
+  - id: gitree
+    env:
       - CGO_ENABLED=0
     goos:
       - linux
@@ -24,6 +26,8 @@ builds:
       - amd64
       - arm64
     mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
     ldflags:
       - -s
       - -w
@@ -31,10 +35,47 @@ builds:
       - -X main.commit={{ .Commit }}
       - -X main.buildTime={{ .Date }}
     main: ./cmd/gitree
-    binary: ./cmd/gitree
+    binary: gitree
+    # VULNERABILITY_SCAN_TARGETS in Taskfile.yaml mirrors the resulting
+    # targets for govulncheck; keep the two in sync.
     ignore:
       - goos: linux
         goarch: arm64
+
+# Sign the darwin binaries with a Developer ID certificate and notarize them
+# with Apple, so Gatekeeper clears them on a downloader's machine. Runs between
+# build and archive, so the archives carry the signed binaries.
+#
+# GoReleaser embeds goreleaser/quill, a pure-Go Mach-O signer, so this needs
+# neither a macOS runner nor Xcode — the Linux release runner does it.
+#
+# Beware the guard below: GoReleaser reads an *empty* variable as unset, and a
+# GitHub secret that does not exist expands to empty. A missing secret would
+# therefore skip signing silently rather than fail, which is why
+# .github/workflows/release.yml asserts all five are set before it publishes.
+# Locally, the same guard is what lets a checkout without credentials still run
+# `task release:snapshot`.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids:
+        - gitree
+      sign:
+        # Path to the .p12 Developer ID certificate, or its base64'd contents.
+        certificate: "{{.Env.MACOS_SIGN_P12}}"
+        password: "{{.Env.MACOS_SIGN_PASSWORD}}"
+      notarize:
+        issuer_id: "{{.Env.MACOS_NOTARY_ISSUER_ID}}"
+        key_id: "{{.Env.MACOS_NOTARY_KEY_ID}}"
+        # Path to the App Store Connect .p8 key, or its base64'd contents.
+        key: "{{.Env.MACOS_NOTARY_KEY}}"
+        wait: true
+        # Must stay under 18m. GoReleaser notarizes via goreleaser/quill, which
+        # signs one App Store Connect JWT up front and derives its lifetime as
+        # `timeout + 2m`. Apple rejects any token expiring more than 20 minutes
+        # out with a bare `401 Unauthorized: Unauthenticated`, so a longer
+        # timeout here fails instantly rather than waiting longer.
+        timeout: 15m
 
 archives:
   - id: default
@@ -66,21 +107,16 @@ homebrew_casks:
   - url:
       template: "https://github.com/agrechin/gitree/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
-    binaries: [cmd/gitree]
+    ids:
+      - default
+    binaries: [gitree]
     directory: Casks
-    caveats: |
-      As part of the installation process, brew will automatically run the following command
-      to remove the quarantine attribute:
-        /usr/bin/xattr -dr com.apple.quarantine .../gitree
     homepage: "https://github.com/agrechin/gitree"
     description: "Scan directories for Git repositories and show their status as a tree"
     license: "MIT"
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/cmd/gitree"]
-          end
+    # No quarantine-stripping postflight: the binary is signed and notarized
+    # (see `notarize` above), so Gatekeeper clears it on its own. Stripping the
+    # quarantine attribute would suppress that check rather than pass it.
     skip_upload: auto
     repository:
       owner: agrechin

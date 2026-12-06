@@ -12,12 +12,11 @@ Contributions are welcome! This document covers the essentials for contributing 
 
 1. Fork the repository and create a feature branch
 2. Make your changes following the project's code conventions (see CLAUDE.md)
-3. Run quality checks  locally before committing:
+3. Run quality checks locally before committing ([Task](https://taskfile.dev) is required; `task hooks:install` runs them on every push):
 
     ```bash
-    make lint      # Format and lint (required)
-    make test      # Run tests (required)
-    make security  # Security checks (required)
+    task format    # Format code
+    task check     # Lint, tests, race tests, security checks, build (required)
     ```
 
 4. Ensure all tests pass and add tests for new functionality

@@ -8,9 +8,8 @@
 
 **Commands run:**
 
-- [ ] `make test` - All tests pass
-- [ ] `make lint` - No linting errors
-- [ ] Manual testing with `./bin/gitree` (if applicable)
+- [ ] `task check` - Lint, tests, race tests, and security checks pass
+- [ ] Manual testing with `task run -- <args>` (if applicable)
 
 ## Checklist
 

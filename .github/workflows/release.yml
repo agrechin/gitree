@@ -12,7 +12,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A missing signing secret does not fail the release on its own: GoReleaser
+  # reads an empty value as unset, so the `enabled` guard in .goreleaser.yaml
+  # would quietly skip notarization and publish an unsigned macOS binary that
+  # looks like every other release. Name the missing secrets up front instead.
+  # Only emptiness is tested; nothing is printed.
+  signing:
+    name: macOS signing secrets are present
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+      MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+      MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+      MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+    steps:
+      - name: Verify every signing secret is set
+        run: |
+          missing=()
+          for name in MACOS_SIGN_P12 MACOS_SIGN_PASSWORD MACOS_NOTARY_ISSUER_ID \
+                      MACOS_NOTARY_KEY_ID MACOS_NOTARY_KEY; do
+            [ -n "${!name}" ] || missing+=("${name}")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::unset repository secrets: ${missing[*]}; refusing to publish an unsigned macOS binary."
+            exit 1
+          fi
+
   release:
+    needs: [signing]
     permissions:
       contents: write
       id-token: write
@@ -33,7 +63,7 @@ jobs:
           fi
       - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
         with:
-          go-version: stable
+          go-version-file: go.mod
       - uses: sigstore/cosign-installer@faadad0cce49287aee09b3a48701e75088a2c6ad # v4.0.0
       - uses: anchore/sbom-action/download-syft@28d71544de8eaf1b958d335707167c5f783590ad # v0.22.2
       - uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
@@ -43,6 +73,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+          # Developer ID signing and Apple notarization of the darwin binaries.
+          # GoReleaser embeds quill, a pure-Go Mach-O signer, so this runs on
+          # the Linux runner. The .p12 and .p8 are stored base64-encoded.
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
       - uses: actions/attest-build-provenance@00014ed6ed5efc5b1ab7f7f34a39eb55d41aa4f8 # v3.1.0
         with:
-          subject-checksums: ./dist/checksums.txt
+          subject-checksums: ./.build/dist/checksums.txt
