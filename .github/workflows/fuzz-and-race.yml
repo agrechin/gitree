@@ -7,6 +7,7 @@ on:
     paths:
       - "**/*.go"
       - go.*
+      - Taskfile.yaml
 
 permissions: {}
 
@@ -21,16 +22,19 @@ jobs:
       contents: read
       actions: write
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        go-version: ["1.27.4"]
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
 
       - name: Set up Go
         uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
         with:
-          go-version: ${{ matrix.go-version }}
+          go-version-file: go.mod
+
+      - name: Install Task
+        uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.x
+          repo-token: ${{ github.token }}
 
       - name: Restore fuzz cache
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
@@ -41,7 +45,7 @@ jobs:
             fuzz-${{ runner.os }}-
 
       - name: Run race condition tests
-        run: make test-race
+        run: task test:race
 
       - name: Run fuzz tests
-        run: make test-fuzz
+        run: task test:fuzz

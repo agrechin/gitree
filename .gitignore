@@ -11,7 +11,6 @@
 
 # Output of the go coverage tool
 *.out
-coverage/
 *.coverprofile
 
 # Go workspace file
@@ -33,10 +32,9 @@ vendor/
 .env.local
 .env.*.local
 
-# Build output
-dist/
-build/
-bin/
+# Build output (Taskfile BUILD_ROOT) and Task checksum cache
+.build/
+.task/
 
 # Logs
 *.log

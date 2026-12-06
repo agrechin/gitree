@@ -24,48 +24,52 @@ The optional `directory` argument specifies which directory to scan (defaults to
 
 ## Build & Development Commands
 
+All tasks are defined in `Taskfile.yaml` ([Task](https://taskfile.dev)); run `task --list` to see them.
+Go commands run with `GOTOOLCHAIN` pinned to the `go` directive in `go.mod`. Build outputs go to `.build/`.
+
+### Everyday
+
+```bash
+task                    # Development cycle: format + lint + test + build
+task check              # Full CI / pre-push gate: lint, test, test:race, security, build
+task hooks:install      # Point git at .githooks (pre-push runs `task check`)
+```
+
 ### Building
 
 ```bash
-make build              # Build binary to bin/gitree
+task build              # Build binary to .build/bin/gitree
+task run -- --all ~/src # Build and run with arguments
+task clean              # Remove .build/
 ```
 
 ### Testing
 
 ```bash
-make test               # Run mandatory tests
-go test ./...           # Alternative: run mandatory tests
-go test -run TestName ./internal/scanner  # Run specific test
+task test               # Run unit tests
+task test:race          # Run tests with race detector
+task test:fuzz          # Run fuzz tests (FUZZ_TIME=15s per target; override with `task test:fuzz FUZZ_TIME=1m`)
+task test:cover         # Coverage report in .build/coverage/
+go test -run TestName ./internal/reposcan  # Run specific test
 ```
 
 ### Code Quality
 
 ```bash
-make lint               # Format code and run all linters (includes fmt, go vet, staticcheck, golangci-lint)
-make format             # Format code with gofumpt and auto-fix some issues
-make security           # Run security checks (gosec, govulncheck)
-```
-
-### Test Coverage
-
-```bash
-make test-coverage         # Generate unit test coverage report (outputs to ./coverage/)
-make test-coverage-report  # Generate HTML coverage report
-```
-
-### Optional Testing
-
-```bash
-make test-race          # Run tests with race detector
-make test-fuzz          # Run fuzz tests (30s per test, for CI)
+task format             # golangci-lint auto-fixes + formatters (gci, gofmt, gofumpt, goimports)
+task lint               # golangci-lint (default: all, includes govet and staticcheck)
+task security           # gosec + govulncheck for every release target
 ```
 
 ### Release
 
+Releases are published by CI (`.github/workflows/release.yml`) on a `v*` tag pushed from `main`.
+The darwin binaries are signed with a Developer ID certificate and notarized by GoReleaser (quill);
+the workflow fails if any `MACOS_*` signing secret is missing.
+
 ```bash
-make release-test       # Test release process with snapshot
-make release            # Create actual release (requires clean working tree)
-make clean              # Remove build artifacts and caches
+task release:check      # Validate .goreleaser.yaml
+task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MACOS_* are set in .env, see .env.example)
 ```
 
 ## Architecture
