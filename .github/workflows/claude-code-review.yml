@@ -10,17 +10,14 @@ permissions: {}
 jobs:
   claude-review:
     timeout-minutes: 10
+    # Runs in the base repo with secrets, so gate on the commenter, not the PR author:
+    # anyone can leave a review comment on the owner's PR.
     if: |
-      (
-        github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')
-      ) &&
-      (
-        github.actor == github.repository_owner ||
-        github.event.pull_request.author_association == 'OWNER' ||
-        github.event.pull_request.author_association == 'MEMBER'
-      ) &&
       github.repository_owner == 'agrechin' &&
-      github.event.repository.fork == false
+      github.event.repository.fork == false &&
+      github.actor == github.repository_owner &&
+      github.event.comment.author_association == 'OWNER' &&
+      contains(github.event.comment.body, '@claude')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -36,7 +33,7 @@ jobs:
 
       - name: Run Claude Code Review
         id: claude-review
-        uses: anthropics/claude-code-action@7145c3e0510bcdbdd29f67cc4a8c1958f1acfa2f # v1.0.27
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
