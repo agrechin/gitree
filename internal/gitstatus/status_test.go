@@ -119,6 +119,18 @@ func TestExtract_DetectsUncommittedChanges(t *testing.T) {
 	assert.True(t, status.HasChanges)
 }
 
+// status.showUntrackedFiles only changes what `git status` prints; untracked work still needs attention.
+func TestExtract_DetectsUntrackedFilesWhenHiddenByConfig(t *testing.T) {
+	repoPath := createTestRepoWithState(t, "basic")
+	testgit.Run(t, repoPath, "config", "status.showUntrackedFiles", "no")
+	testgit.WriteFile(t, repoPath, "untracked.txt", "new work")
+
+	status, err := extractPath(t, repoPath)
+
+	require.NoError(t, err)
+	assert.True(t, status.HasChanges)
+}
+
 func TestExtract_HandlesBareRepositories(t *testing.T) {
 	repoPath := createTestRepoWithState(t, "bare")
 

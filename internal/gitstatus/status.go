@@ -101,8 +101,10 @@ func Extract(ctx context.Context, repo *models.Repository, opts *ExtractOptions)
 }
 
 // extractWorktree reads branch, upstream, stash and change state of a non-bare repository in one git call.
+// Untracked files are requested explicitly: status.showUntrackedFiles=no hides them only from display.
 func extractWorktree(ctx context.Context, repoPath string, debug bool) (*models.GitStatus, error) {
-	out, err := runGit(ctx, repoPath, "status", "--porcelain=v2", "--branch", "--show-stash", "-z")
+	out, err := runGit(ctx, repoPath,
+		"status", "--porcelain=v2", "--branch", "--show-stash", "--untracked-files=normal", "-z")
 	if err != nil {
 		return nil, err
 	}
