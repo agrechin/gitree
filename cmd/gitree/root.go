@@ -317,8 +317,8 @@ func printSummary(scanResult *models.ScanResult, batchResult *models.BatchResult
 		// Print failed repos if any
 		if stats.Failed > 0 {
 			_, _ = fmt.Fprintln(os.Stderr, "\nFetch failures:")
-			for _, path := range stats.FailedRepos {
-				_, _ = fmt.Fprintf(os.Stderr, "  - %s\n", path)
+			for _, failure := range stats.FailedRepos {
+				_, _ = fmt.Fprintf(os.Stderr, "  - %s: %s\n", failure.Path, failure.Error)
 			}
 		}
 	}

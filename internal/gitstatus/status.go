@@ -698,19 +698,30 @@ func ExtractBatch(
 
 	// Collect results
 	for r := range results {
-		if r.status != nil {
+		var errMsg string
+
+		switch {
+		case r.status != nil:
 			batchResult.Statuses[r.path] = r.status
-			if r.status.Error != "" {
-				batchResult.FailedRepos = append(batchResult.FailedRepos, r.path)
-				batchResult.FailureCount++
-			} else {
-				batchResult.SuccessCount++
-			}
-		} else if r.err != nil {
+			errMsg = r.status.Error
+		case r.err != nil:
 			// Fallback if status is nil but error is present (though Extract should handle this)
-			batchResult.FailedRepos = append(batchResult.FailedRepos, r.path)
-			batchResult.FailureCount++
+			errMsg = r.err.Error()
+		default:
+			continue
 		}
+
+		if errMsg == "" {
+			batchResult.SuccessCount++
+
+			continue
+		}
+
+		if opts.Debug {
+			debugPrintf("Status extraction failed for %s: %s", r.path, errMsg)
+		}
+		batchResult.FailedRepos = append(batchResult.FailedRepos, r.path)
+		batchResult.FailureCount++
 	}
 
 	return batchResult

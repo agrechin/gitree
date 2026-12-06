@@ -225,15 +225,25 @@ func fetchBatch(
 		case r.result.Success:
 			batchResult.FetchStats.Successful++
 		default:
+			errMsg := "unknown error"
+			if r.result.Error != nil {
+				errMsg = r.result.Error.Error()
+			}
+
 			batchResult.FetchStats.Failed++
-			batchResult.FetchStats.FailedRepos = append(batchResult.FetchStats.FailedRepos, r.path)
+			batchResult.FetchStats.FailedRepos = append(batchResult.FetchStats.FailedRepos,
+				models.FetchFailure{Path: r.path, Error: errMsg})
+
+			if opts.Debug {
+				debugPrintf("Fetch failed for %s: %s", r.path, errMsg)
+			}
 
 			// Store fetch error in the repository's GitStatus
-			if repo, exists := repos[r.path]; exists && r.result.Error != nil {
+			if repo, exists := repos[r.path]; exists {
 				if repo.GitStatus == nil {
 					repo.GitStatus = &models.GitStatus{}
 				}
-				repo.GitStatus.FetchError = r.result.Error.Error()
+				repo.GitStatus.FetchError = errMsg
 			}
 		}
 	}
