@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/agrechin/gitree/internal/models"
-	"github.com/go-git/go-git/v5"
 )
 
 const (
@@ -17,6 +16,7 @@ const (
 	baseBackoffDelay   = 500 * time.Millisecond
 	maxBackoffDelay    = 10 * time.Second
 	backoffExponentTwo = 2 // Base for exponential backoff calculation.
+	exitNoSuchRemote   = 2 // `git remote get-url` exit status when the remote does not exist.
 )
 
 // FetchResult represents the result of a fetch operation.
@@ -32,34 +32,16 @@ type FetchResult struct {
 func fetchFromOrigin(ctx context.Context, repoPath string, opts *ExtractOptions) *FetchResult {
 	result := &FetchResult{}
 
-	// Open repository
-	repo, err := git.PlainOpen(repoPath)
-	if err != nil {
-		result.Error = fmt.Errorf("failed to open repository: %w", err)
+	if _, err := runGit(ctx, repoPath, "remote", "get-url", originRemote); err != nil {
+		if exitCode(err) == exitNoSuchRemote {
+			result.Skipped = true
+		} else {
+			result.Error = err
+		}
 
 		return result
 	}
 
-	// Check if origin remote exists
-	remote, err := repo.Remote(originRemote)
-	if err != nil {
-		// No origin remote - skip fetch, not an error
-		result.Skipped = true
-
-		return result
-	}
-
-	// Verify remote has URLs configured
-	remoteConfig := remote.Config()
-	if len(remoteConfig.URLs) == 0 {
-		result.Skipped = true
-
-		return result
-	}
-
-	remoteURL := remoteConfig.URLs[0]
-
-	// Perform fetch with retries
 	maxRetries := opts.FetchRetries
 	if maxRetries <= 0 {
 		maxRetries = defaultFetchRetries
@@ -69,16 +51,6 @@ func fetchFromOrigin(ctx context.Context, repoPath string, opts *ExtractOptions)
 	for attempt := range maxRetries {
 		result.Retries = attempt
 
-		// Check context before each attempt
-		select {
-		case <-ctx.Done():
-			result.Error = ctx.Err()
-
-			return result
-		default:
-		}
-
-		// Calculate backoff delay for retries
 		if attempt > 0 {
 			delay := calculateBackoff(attempt)
 			if opts.Debug {
@@ -94,16 +66,8 @@ func fetchFromOrigin(ctx context.Context, repoPath string, opts *ExtractOptions)
 			}
 		}
 
-		// Perform fetch with timeout
-		fetchErr := performFetch(ctx, repo, remoteURL, opts)
+		fetchErr := performFetch(ctx, repoPath, opts)
 		if fetchErr == nil {
-			result.Success = true
-
-			return result
-		}
-
-		// Check for "already up-to-date" - this is success, not error
-		if errors.Is(fetchErr, git.NoErrAlreadyUpToDate) {
 			result.Success = true
 
 			return result
@@ -111,7 +75,6 @@ func fetchFromOrigin(ctx context.Context, repoPath string, opts *ExtractOptions)
 
 		lastErr = fetchErr
 
-		// Don't retry on certain errors (context canceled, etc.)
 		if errors.Is(fetchErr, context.Canceled) || errors.Is(fetchErr, context.DeadlineExceeded) {
 			break
 		}
@@ -126,22 +89,19 @@ func fetchFromOrigin(ctx context.Context, repoPath string, opts *ExtractOptions)
 	return result
 }
 
-// performFetch executes a single fetch operation with timeout.
-func performFetch(ctx context.Context, repo *git.Repository, remoteURL string, opts *ExtractOptions) error {
-	fetchCtx := ctx
+// performFetch executes a single fetch from origin with timeout.
+// git resolves credentials, SSH configuration and URL rewrites itself; auto-maintenance is skipped
+// so that a scan does not start background repacks in every repository.
+func performFetch(ctx context.Context, repoPath string, opts *ExtractOptions) error {
 	if opts.Timeout > 0 {
 		var cancel context.CancelFunc
-		fetchCtx, cancel = context.WithTimeout(ctx, opts.Timeout)
+		ctx, cancel = context.WithTimeout(ctx, opts.Timeout)
 		defer cancel()
 	}
 
-	// Get authentication for HTTPS URLs
-	auth := getAuthForURL(fetchCtx, remoteURL, opts.Debug)
+	_, err := runGit(ctx, repoPath, "fetch", "--quiet", "--no-auto-maintenance", originRemote)
 
-	return repo.FetchContext(fetchCtx, &git.FetchOptions{
-		RemoteName: originRemote,
-		Auth:       auth,
-	})
+	return err
 }
 
 // calculateBackoff returns the backoff delay for the given retry attempt.

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-`gitree` is a CLI tool that recursively scans directories for Git repositories and displays them in a tree structure with status information. It uses go-git for Git operations and implements concurrent status extraction with configurable timeouts.
+`gitree` is a CLI tool that recursively scans directories for Git repositories and displays them in a tree structure with status information. It runs the git CLI for Git operations (git must be in PATH) and implements concurrent status extraction with configurable timeouts.
 
 **Default Behavior**: By default, gitree only shows repositories needing attention (uncommitted changes, non-main/master branches, ahead/behind remote, stashes, or no remote tracking). Use `--all` flag to show all repositories including clean ones.
 
@@ -94,8 +94,12 @@ task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MAC
 
 - `Extract()` - Single repo status extraction with timeout
 - `ExtractBatch()` - Concurrent batch processing with semaphore-based concurrency control
-- Extracts: branch, detached HEAD, remote status, ahead/behind counts, stashes, uncommitted changes
-- Uses go-git library, not shell commands
+- Extracts: branch, detached HEAD, upstream tracking, ahead/behind counts, stashes, uncommitted changes
+- Runs the git CLI, not a Go reimplementation: one `git status --porcelain=v2 --branch --show-stash -z` per
+  non-bare repo (parsed in `porcelain.go`); bare repos use `symbolic-ref` and `rev-list --count HEAD...HEAD@{upstream}`
+- `runGit()` (`git.go`) confines discovery to the repo (`GIT_CEILING_DIRECTORIES`), skips optional locks
+  (`GIT_OPTIONAL_LOCKS=0`), and runs git in its own session with prompts disabled so ssh/https cannot prompt
+- Fetch runs `git fetch --no-auto-maintenance origin`, so git's own credential helpers and SSH config apply
 
 **internal/tree**
 
@@ -126,7 +130,8 @@ task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MAC
 
 - All packages have `_test.go` files using testify/assert
 - Scanner tests: use temp directories with actual Git repos
-- Git status tests: create test repos with various states
+- Git status tests: create test repos with various states via `internal/testgit`, whose `Isolate()` (called from
+  `TestMain`) hides the developer's global git config (e.g. commit signing) from fixtures and code under test
 - Formatter tests: verify tree structure and ASCII output
 - Fuzz tests: `*_fuzz_test.go` files test functions with random inputs to find panics
 - Use `t.TempDir()` for test isolation
@@ -143,7 +148,7 @@ task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MAC
 
 ## Dependencies
 
-- `github.com/go-git/go-git/v5` - Pure Go Git implementation (no git binary required)
+- `git` CLI at runtime (checked at startup by `gitstatus.CheckGitAvailable()`)
 - `github.com/briandowns/spinner` - Terminal spinner for progress indication
 - `github.com/stretchr/testify` - Testing assertions and mocking
 
@@ -151,7 +156,7 @@ task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MAC
 
 - **Bare repository detection**: Checks for HEAD file + refs/ and objects/ directories in repo root
 - **Symlink handling**: Uses inode tracking to prevent loops, marks repos reached via symlinks
-- **Status display**: Symbols in git status: ○ (no remote), ↑ (ahead), ↓ (behind), $ (stashes), * (uncommitted)
+- **Status display**: Symbols in git status: ○ (no upstream tracked), ↑ (ahead), ↓ (behind), $ (stashes), * (uncommitted)
 - **Tree building**: Converts flat repository list into hierarchy, creates intermediate directory nodes as needed
 - **Performance**: Spinner updates during long operations, concurrent git status extraction for speed
 
@@ -159,11 +164,14 @@ task release:snapshot   # Local snapshot in .build/dist/ (signs/notarizes if MAC
 
 - Go 1.27+
 - cobra (github.com/spf13/cobra) – CLI framework
-- go-git (github.com/go-git/go-git/v5) – Pure Go Git implementation
+- git CLI – status, fetch and credentials (`git status --porcelain=v2`)
 - fatih/color (github.com/fatih/color) – Terminal color output
 - briandowns/spinner (github.com/briandowns/spinner) – Terminal spinner for progress indication
 
 ## Recent Changes
+
+- Replaced go-git with the git CLI: go-git disagreed with git on `loose-*.pack` packs, `core.precomposeunicode`
+  and gitlinks without `.gitmodules`, producing false `*` and errors
 
 - 004-debug-logging: Added debug logging support with --debug flag
 - 003-cobra-cli-flags: Added filtering flags to CLI using cobra

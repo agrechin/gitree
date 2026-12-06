@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/agrechin/gitree/internal/cli"
@@ -154,6 +156,10 @@ func runGitree(_ *cobra.Command, args []string) error { //nolint:gocognit // Mai
 		return fmt.Errorf("%w: cannot resolve absolute path: %w", errInvalidArgs, err)
 	}
 
+	if err := gitstatus.CheckGitAvailable(); err != nil {
+		return err
+	}
+
 	// Initialize spinner
 	s := spinner.New(spinner.CharSets[spinnerCharSetIndex], spinnerDelay)
 	s.Suffix = " Scanning repositories..."
@@ -163,8 +169,11 @@ func runGitree(_ *cobra.Command, args []string) error { //nolint:gocognit // Mai
 		s.Start()
 	}
 
-	// Create context with timeout
-	ctx, cancel := context.WithTimeout(context.Background(), defaultContextTimeout)
+	// Cancel on Ctrl-C or SIGTERM: git children run in their own session and only stop through the context
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	ctx, cancel := context.WithTimeout(ctx, defaultContextTimeout)
 	defer cancel()
 
 	// Scan for repositories

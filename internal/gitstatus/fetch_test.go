@@ -9,61 +9,19 @@ import (
 	"time"
 
 	"github.com/agrechin/gitree/internal/models"
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/config"
-	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/agrechin/gitree/internal/testgit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// createTestRepoWithLocalRemote creates a test repository with a local bare repo as remote.
+// createTestRepoWithLocalRemote creates a repository on main that tracks origin/main in a local bare remote.
 func createTestRepoWithLocalRemote(t *testing.T) string {
 	t.Helper()
 
-	// Create bare repo to act as "remote"
-	remotePath := t.TempDir()
-	_, err := git.PlainInit(remotePath, true)
-	require.NoError(t, err)
-
-	// Create working repo
-	repoPath := t.TempDir()
-	repo, err := git.PlainInit(repoPath, false)
-	require.NoError(t, err)
-
-	// Add origin pointing to local bare repo
-	_, err = repo.CreateRemote(&config.RemoteConfig{
-		Name: "origin",
-		URLs: []string{remotePath},
-	})
-	require.NoError(t, err)
-
-	// Create initial commit
-	worktree, err := repo.Worktree()
-	require.NoError(t, err)
-
-	testFile := filepath.Join(repoPath, "test.txt")
-	err = os.WriteFile(testFile, []byte("initial content"), 0o600)
-	require.NoError(t, err)
-
-	_, err = worktree.Add("test.txt")
-	require.NoError(t, err)
-
-	sig := &object.Signature{
-		Name:  "Test User",
-		Email: "test@example.com",
-		When:  time.Now(),
-	}
-
-	_, err = worktree.Commit("Initial commit", &git.CommitOptions{
-		Author: sig,
-	})
-	require.NoError(t, err)
-
-	// Push to remote
-	err = repo.Push(&git.PushOptions{
-		RemoteName: "origin",
-	})
-	require.NoError(t, err)
+	remotePath := testgit.InitBare(t, filepath.Join(t.TempDir(), "remote.git"))
+	repoPath := testgit.Init(t, t.TempDir())
+	testgit.Run(t, repoPath, "remote", "add", "origin", remotePath)
+	testgit.Run(t, repoPath, "push", "--quiet", "--set-upstream", "origin", "main")
 
 	return repoPath
 }
@@ -239,6 +197,58 @@ func TestFetchBatch_NoOriginSkipped(t *testing.T) {
 	assert.Equal(t, 0, batchResult.FetchStats.TotalAttempted)
 	assert.Equal(t, 1, batchResult.FetchStats.Skipped)
 	assert.Equal(t, 0, batchResult.FetchStats.Failed)
+}
+
+// Fetch picks up commits pushed by others, so ahead/behind reflects the remote.
+func TestExtractBatch_FetchUpdatesBehindCount(t *testing.T) {
+	repoPath := createTestRepoWithLocalRemote(t)
+	remotePath := testgit.Run(t, repoPath, "remote", "get-url", "origin")
+
+	other := filepath.Join(t.TempDir(), "other")
+	testgit.Run(t, filepath.Dir(other), "clone", "--quiet", remotePath, other)
+	testgit.WriteFile(t, other, "other.txt", "from another clone")
+	testgit.Run(t, other, "add", "other.txt")
+	testgit.Run(t, other, "commit", "--quiet", "--message=Remote commit")
+	testgit.Run(t, other, "push", "--quiet")
+
+	repos := map[string]*models.Repository{repoPath: {Path: repoPath, Name: "repo"}}
+	opts := &ExtractOptions{Timeout: 10 * time.Second, MaxConcurrency: 1, Fetch: true, FetchRetries: 1}
+
+	batchResult := ExtractBatch(t.Context(), repos, opts)
+
+	assert.Equal(t, 1, batchResult.FetchStats.Successful)
+	status := batchResult.Statuses[repoPath]
+	assert.True(t, status.HasRemote)
+	assert.Equal(t, 1, status.Behind)
+	assert.Equal(t, 0, status.Ahead)
+}
+
+// An unreachable origin is reported as a fetch failure with git's reason.
+func TestFetchFromOrigin_UnreachableRemote(t *testing.T) {
+	repoPath := createTestRepoWithState(t, "basic")
+	testgit.Run(t, repoPath, "remote", "add", "origin", filepath.Join(t.TempDir(), "missing.git"))
+
+	result := fetchFromOrigin(t.Context(), repoPath, &ExtractOptions{Timeout: 10 * time.Second, FetchRetries: 1})
+
+	assert.False(t, result.Success)
+	assert.False(t, result.Skipped)
+	require.Error(t, result.Error)
+	assert.Contains(t, result.Error.Error(), "git fetch: fatal:")
+}
+
+// A stalled helper process spawned by git (here upload-pack, in practice ssh or a credential helper)
+// inherits git's stderr; the timeout must still end the fetch promptly.
+func TestFetchFromOrigin_TimeoutKillsStalledHelpers(t *testing.T) {
+	repoPath := createTestRepoWithLocalRemote(t)
+	stall := filepath.Join(t.TempDir(), "stall.sh")
+	require.NoError(t, os.WriteFile(stall, []byte("#!/bin/sh\nsleep 30\n"), 0o700))
+	testgit.Run(t, repoPath, "config", "remote.origin.uploadpack", stall)
+
+	start := time.Now()
+	result := fetchFromOrigin(t.Context(), repoPath, &ExtractOptions{Timeout: 200 * time.Millisecond, FetchRetries: 1})
+
+	require.ErrorIs(t, result.Error, context.DeadlineExceeded)
+	assert.Less(t, time.Since(start), 5*time.Second, "fetch must not wait for the stalled helper")
 }
 
 // T_F009: Test fetchFromOrigin with non-existent path.

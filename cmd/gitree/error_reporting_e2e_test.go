@@ -7,14 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/go-git/go-git/v5"
+	"github.com/agrechin/gitree/internal/testgit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// unsupportedExtensionErr is what go-git reports for a v0 repository that enables extensions.worktreeConfig,
-// a layout the git CLI accepts but go-git refuses to open.
-const unsupportedExtensionErr = "core.repositoryformatversion does not support extension: worktreeconfig"
+// notARepositoryErr is what git reports for a .git directory whose HEAD is unreadable.
+const notARepositoryErr = "fatal: not a git repository (or any of the parent directories): .git"
 
 // buildGitree compiles the CLI into a temp dir and returns the binary path.
 func buildGitree(t *testing.T) string {
@@ -28,20 +27,25 @@ func buildGitree(t *testing.T) string {
 	return bin
 }
 
-// createUnopenableRepo creates a repository that go-git cannot open: format version 0 with an extension enabled.
+// execGitree runs the CLI binary and returns stdout and stderr, failing the test on a non-zero exit.
+func execGitree(t *testing.T, bin string, args ...string) (stdout, stderr string) {
+	t.Helper()
+
+	var outBuf, errBuf bytes.Buffer
+	cmd := exec.CommandContext(t.Context(), bin, args...)
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	require.NoError(t, cmd.Run(), "stderr: %s", errBuf.String())
+
+	return outBuf.String(), errBuf.String()
+}
+
+// createUnopenableRepo creates a directory the scanner detects as a repository but git cannot open.
 func createUnopenableRepo(t *testing.T, parent string) string {
 	t.Helper()
 
-	repoPath := filepath.Join(parent, "broken")
-	_, err := git.PlainInit(repoPath, false)
-	require.NoError(t, err)
-
-	configPath := filepath.Join(repoPath, ".git", "config")
-	f, err := os.OpenFile(configPath, os.O_APPEND|os.O_WRONLY, 0o644)
-	require.NoError(t, err)
-	_, err = f.WriteString("[extensions]\n\tworktreeConfig = true\n")
-	require.NoError(t, err)
-	require.NoError(t, f.Close())
+	repoPath := testgit.Init(t, filepath.Join(parent, "broken"))
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, ".git", "HEAD"), []byte("garbage\n"), 0o600))
 
 	return repoPath
 }
@@ -61,35 +65,30 @@ func TestE2E_ReportsReasonForFailedRepository(t *testing.T) {
 		{
 			name:     "fetch failure summary includes the error",
 			args:     []string{root, "--no-color"},
-			expected: []string{"Fetch failures:\n  - " + repoPath + ": failed to open repository: " + unsupportedExtensionErr},
+			expected: []string{"Fetch failures:\n  - " + repoPath + ": git remote: " + notARepositoryErr},
 		},
 		{
 			name: "debug logs fetch and status errors",
 			args: []string{root, "--no-color", "--debug"},
 			expected: []string{
-				"DEBUG: Fetch failed for " + repoPath + ": failed to open repository: " + unsupportedExtensionErr,
-				"DEBUG: Status extraction failed for " + repoPath + ": failed to open repository: " + unsupportedExtensionErr,
+				"DEBUG: Fetch failed for " + repoPath + ": git remote: " + notARepositoryErr,
+				"DEBUG: Status extraction failed for " + repoPath + ": git status: " + notARepositoryErr,
 			},
 		},
 		{
 			name:     "debug logs status error without fetch",
 			args:     []string{root, "--no-color", "--debug", "--no-fetch"},
-			expected: []string{"DEBUG: Status extraction failed for " + repoPath + ": failed to open repository: " + unsupportedExtensionErr},
+			expected: []string{"DEBUG: Status extraction failed for " + repoPath + ": git status: " + notARepositoryErr},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
-			cmd := exec.CommandContext(t.Context(), bin, tt.args...)
-			cmd.Stdout = &stdout
-			cmd.Stderr = &stderr
+			stdout, stderr := execGitree(t, bin, tt.args...)
 
-			require.NoError(t, cmd.Run(), "stderr: %s", stderr.String())
-
-			assert.Contains(t, stdout.String(), "broken [[ N/A | error ]]")
+			assert.Contains(t, stdout, "broken [[ N/A | error ]]")
 			for _, want := range tt.expected {
-				assert.Contains(t, stderr.String(), want)
+				assert.Contains(t, stderr, want)
 			}
 		})
 	}

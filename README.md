@@ -50,6 +50,7 @@ Example output:
 
 > [!IMPORTANT]
 > Windows is not currently supported. This tool is designed exclusively for Linux and macOS.
+> `git` must be installed and in your `PATH`: gitree reads status through it, so results always match `git status`.
 
 ### Homebrew (macOS)
 
