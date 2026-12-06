@@ -13,6 +13,9 @@ import (
 
 const maxCommitsToCount = 99
 
+// BranchUnavailable is the branch placeholder used when the status cannot be determined.
+const BranchUnavailable = "N/A"
+
 // Package-level color functions for status formatting.
 //
 //nolint:gochecknoglobals // These are immutable color functions, safe for concurrent use.
@@ -120,7 +123,7 @@ func (g *GitStatus) Format() string {
 	switch g.Branch {
 	case "main", "master":
 		parts = append(parts, grayColor(g.Branch))
-	case "N/A":
+	case BranchUnavailable:
 		parts = append(parts, redColor(g.Branch))
 	default:
 		parts = append(parts, yellowColor(g.Branch))

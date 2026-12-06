@@ -116,7 +116,7 @@ func createTestRepoWithState(t *testing.T, state string) string {
 		err = repo.Storer.SetReference(remoteRef)
 		require.NoError(t, err)
 
-	case "bare": //nolint:goconst // for clarity
+	case "bare":
 		// Close current repo and create bare repo
 		tempDirBare := t.TempDir()
 

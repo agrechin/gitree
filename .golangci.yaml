@@ -34,6 +34,7 @@ linters:
     - wsl_v5
     - noinlineerr
     - exhaustruct
+    - exhaustruct_v5
     - cyclop
     - testpackage
     - wrapcheck
@@ -69,6 +70,7 @@ linters:
       - linters:
           - dupl
           - gosec
+          - goconst
           - errcheck
         path: _test\.go
     paths:

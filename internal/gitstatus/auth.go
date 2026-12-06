@@ -90,15 +90,15 @@ func getGitCredentials(ctx context.Context, remoteURL string, debug bool) (*gitC
 
 	// Build the credential input
 	var input bytes.Buffer
-	input.WriteString(fmt.Sprintf("protocol=%s\n", parsed.Scheme))
-	input.WriteString(fmt.Sprintf("host=%s\n", parsed.Host))
+	fmt.Fprintf(&input, "protocol=%s\n", parsed.Scheme)
+	fmt.Fprintf(&input, "host=%s\n", parsed.Host)
 
 	if parsed.Path != "" {
 		// Remove leading slash and .git suffix for path
 		path := strings.TrimPrefix(parsed.Path, "/")
 		path = strings.TrimSuffix(path, ".git")
 		if path != "" {
-			input.WriteString(fmt.Sprintf("path=%s\n", path))
+			fmt.Fprintf(&input, "path=%s\n", path)
 		}
 	}
 

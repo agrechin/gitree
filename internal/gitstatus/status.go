@@ -116,7 +116,7 @@ func Extract(ctx context.Context, repoPath string, opts *ExtractOptions, ignoreP
 	case err := <-errorChan:
 		// Return partial status with error
 		partialStatus := &models.GitStatus{
-			Branch: "N/A",
+			Branch: models.BranchUnavailable,
 			Error:  err.Error(),
 		}
 
@@ -124,7 +124,7 @@ func Extract(ctx context.Context, repoPath string, opts *ExtractOptions, ignoreP
 	case <-ctx.Done():
 		// Timeout or cancellation
 		partialStatus := &models.GitStatus{
-			Branch: "N/A",
+			Branch: models.BranchUnavailable,
 			Error:  "timeout",
 		}
 
@@ -154,7 +154,7 @@ func extractGitStatus(
 
 	// Extract branch name and detached HEAD status
 	if err := extractBranch(repo, status); err != nil {
-		status.Branch = "N/A"
+		status.Branch = models.BranchUnavailable
 		status.Error = err.Error()
 	}
 
