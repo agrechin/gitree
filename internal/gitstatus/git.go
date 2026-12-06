@@ -9,10 +9,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
-// exitCodeUnknown is returned by exitCode when the error does not carry a process exit status.
-const exitCodeUnknown = -1
+const (
+	// exitCodeUnknown is returned by exitCode when the error does not carry a process exit status.
+	exitCodeUnknown = -1
+	// pipeDrainTimeout bounds the wait for output pipes after git is killed or exits.
+	pipeDrainTimeout = time.Second
+)
 
 // gitError reports a failed git invocation with the most relevant line of its stderr.
 type gitError struct {
@@ -37,7 +42,8 @@ func (e *gitError) Unwrap() error {
 //
 // The environment confines repository discovery to repoPath itself (a broken repository never resolves to
 // an enclosing one), disables optional index locks so scanning never blocks the user's own git commands,
-// and disables credential prompts. The child also runs in its own session, so ssh cannot prompt on the terminal.
+// and disables credential prompts. The child also runs in its own session, so ssh cannot prompt on the terminal,
+// and cancellation kills every process git started.
 func runGit(ctx context.Context, repoPath string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", args...) //nolint:gosec // G204: fixed executable, arguments are built by gitree
 	cmd.Dir = repoPath
@@ -46,7 +52,8 @@ func runGit(ctx context.Context, repoPath string, args ...string) ([]byte, error
 		"GIT_OPTIONAL_LOCKS=0",
 		"GIT_TERMINAL_PROMPT=0",
 	)
-	cmd.SysProcAttr = detachedProcAttr()
+	cmd.WaitDelay = pipeDrainTimeout
+	detach(cmd)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

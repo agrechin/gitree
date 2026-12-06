@@ -2,9 +2,7 @@
 
 package gitstatus
 
-import "syscall"
+import "os/exec"
 
-// detachedProcAttr is a no-op where sessions are not available.
-func detachedProcAttr() *syscall.SysProcAttr {
-	return nil
-}
+// detach keeps the default process handling where sessions and process groups are not available.
+func detach(_ *exec.Cmd) {}

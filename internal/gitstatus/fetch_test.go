@@ -3,6 +3,7 @@ package gitstatus
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -233,6 +234,21 @@ func TestFetchFromOrigin_UnreachableRemote(t *testing.T) {
 	assert.False(t, result.Skipped)
 	require.Error(t, result.Error)
 	assert.Contains(t, result.Error.Error(), "git fetch: fatal:")
+}
+
+// A stalled helper process spawned by git (here upload-pack, in practice ssh or a credential helper)
+// inherits git's stderr; the timeout must still end the fetch promptly.
+func TestFetchFromOrigin_TimeoutKillsStalledHelpers(t *testing.T) {
+	repoPath := createTestRepoWithLocalRemote(t)
+	stall := filepath.Join(t.TempDir(), "stall.sh")
+	require.NoError(t, os.WriteFile(stall, []byte("#!/bin/sh\nsleep 30\n"), 0o700))
+	testgit.Run(t, repoPath, "config", "remote.origin.uploadpack", stall)
+
+	start := time.Now()
+	result := fetchFromOrigin(t.Context(), repoPath, &ExtractOptions{Timeout: 200 * time.Millisecond, FetchRetries: 1})
+
+	require.ErrorIs(t, result.Error, context.DeadlineExceeded)
+	assert.Less(t, time.Since(start), 5*time.Second, "fetch must not wait for the stalled helper")
 }
 
 // T_F009: Test fetchFromOrigin with non-existent path.
