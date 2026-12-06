@@ -1,14 +1,14 @@
 # gitree
 
-[![Build](https://github.com/andreygrechin/gitree/actions/workflows/build.yml/badge.svg)](https://github.com/andreygrechin/gitree/actions/workflows/build.yml)
-[![Release](https://github.com/andreygrechin/gitree/actions/workflows/release.yml/badge.svg)](https://github.com/andreygrechin/gitree/actions/workflows/release.yml)
-[![Gitleaks](https://github.com/andreygrechin/gitree/actions/workflows/gitleaks.yml/badge.svg)](https://github.com/andreygrechin/gitree/actions/workflows/gitleaks.yml)
+[![Build](https://github.com/agrechin/gitree/actions/workflows/build.yml/badge.svg)](https://github.com/agrechin/gitree/actions/workflows/build.yml)
+[![Release](https://github.com/agrechin/gitree/actions/workflows/release.yml/badge.svg)](https://github.com/agrechin/gitree/actions/workflows/release.yml)
+[![Gitleaks](https://github.com/agrechin/gitree/actions/workflows/gitleaks.yml/badge.svg)](https://github.com/agrechin/gitree/actions/workflows/gitleaks.yml)
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/andreygrechin/gitree)](https://goreportcard.com/report/github.com/andreygrechin/gitree)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/andreygrechin/gitree/badge)](https://scorecard.dev/viewer/?uri=github.com/andreygrechin/gitree)
+[![Go Report Card](https://goreportcard.com/badge/github.com/agrechin/gitree)](https://goreportcard.com/report/github.com/agrechin/gitree)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agrechin/gitree/badge)](https://scorecard.dev/viewer/?uri=github.com/agrechin/gitree)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/11496/badge)](https://www.bestpractices.dev/projects/11496)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fandreygrechin%2Fgitree.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fandreygrechin%2Fgitree?ref=badge_shield)
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fagrechin%2Fgitree.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fagrechin%2Fgitree?ref=badge_shield)
 
 **gitree** is a CLI tool that recursively scans directories for Git repositories and displays them in a tree structure with inline status information.
 
@@ -56,7 +56,7 @@ Example output:
 The easiest way to install on macOS is using Homebrew:
 
 ```bash
-brew tap andreygrechin/tap
+brew tap agrechin/tap
 brew install --cask gitree
 ```
 
@@ -79,14 +79,14 @@ brew uninstall --cask gitree
 
 ### Pre-built Binaries
 
-Download the latest release binaries from the [releases page](https://github.com/andreygrechin/gitree/releases) and follow the best practices for your OS to install them.
+Download the latest release binaries from the [releases page](https://github.com/agrechin/gitree/releases) and follow the best practices for your OS to install them.
 
 ### Using Go Install
 
 If you have Go 1.27+ installed:
 
 ```bash
-go install github.com/andreygrechin/gitree/cmd/gitree@latest
+go install github.com/agrechin/gitree/cmd/gitree@latest
 ```
 
 Installs to `$GOPATH/bin/gitree` (typically `$HOME/go/bin/gitree`). Ensure `$GOPATH/bin` is in your PATH:
@@ -98,11 +98,14 @@ export PATH="$PATH:$(go env GOPATH)/bin"
 <details>
 <summary>Install a specific version</summary>
 
-Use the version tag instead of `@latest`:
+Use a [release tag](https://github.com/agrechin/gitree/releases) instead of `@latest`:
 
 ```bash
-go install github.com/andreygrechin/gitree/cmd/gitree@v1.0.0
+go install github.com/agrechin/gitree/cmd/gitree@vX.Y.Z
 ```
+
+Releases up to v0.9.1 were published under the previous module path and install only as
+`github.com/andreygrechin/gitree/cmd/gitree@v0.9.1`.
 
 </details>
 
@@ -122,7 +125,7 @@ rm $(go env GOPATH)/bin/gitree
 ### From Source
 
 ```bash
-git clone https://github.com/andreygrechin/gitree.git
+git clone https://github.com/agrechin/gitree.git
 cd gitree
 task build
 .build/bin/gitree
