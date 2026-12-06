@@ -3,12 +3,6 @@ name: golang-security
 
 on:
   workflow_call:
-    inputs:
-      go-version:
-        description: Go version for security checks
-        required: false
-        type: string
-        default: "1.27.4"
 
 permissions: {}
 
@@ -26,9 +20,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version-file: go.mod
           cache: true
 
       - name: Download dependencies
