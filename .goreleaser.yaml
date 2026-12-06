@@ -64,7 +64,7 @@ archives:
 
 homebrew_casks:
   - url:
-      template: "https://github.com/andreygrechin/gitree/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+      template: "https://github.com/agrechin/gitree/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
     binaries: [cmd/gitree]
     directory: Casks
@@ -72,18 +72,18 @@ homebrew_casks:
       As part of the installation process, brew will automatically run the following command
       to remove the quarantine attribute:
         /usr/bin/xattr -dr com.apple.quarantine .../gitree
-    homepage: "https://github.com/andreygrechin/gitree"
-    description: "A CLI tool that scans directories for Git repos and displays them in a tree format with status information."
+    homepage: "https://github.com/agrechin/gitree"
+    description: "Scan directories for Git repositories and show their status as a tree"
     license: "MIT"
     hooks:
       post:
-        install: |
-          if system_command("/usr/bin/xattr", args: ["-h"]).exit_status == 0
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/cmd/gitree"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/cmd/gitree"]
           end
     skip_upload: auto
     repository:
-      owner: andreygrechin
+      owner: agrechin
       name: homebrew-tap
       branch: main
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
@@ -139,7 +139,7 @@ release:
   replace_existing_draft: true
   name_template: "gitree v{{ .Version }}"
   footer: |-
-    **Full Changelog**: https://github.com/andreygrechin/gitree/compare/{{ .PreviousTag }}...{{ .Tag }}
+    **Full Changelog**: https://github.com/agrechin/gitree/compare/{{ .PreviousTag }}...{{ .Tag }}
 
 signs:
   - cmd: cosign
