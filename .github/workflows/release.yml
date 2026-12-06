@@ -12,37 +12,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A missing signing secret does not fail the release on its own: GoReleaser
-  # reads an empty value as unset, so the `enabled` guard in .goreleaser.yaml
-  # would quietly skip notarization and publish an unsigned macOS binary that
-  # looks like every other release. Name the missing secrets up front instead.
-  # Only emptiness is tested; nothing is printed.
-  signing:
-    name: macOS signing secrets are present
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    env:
-      MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
-      MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
-      MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
-      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
-      MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
-    steps:
-      - name: Verify every signing secret is set
-        run: |
-          missing=()
-          for name in MACOS_SIGN_P12 MACOS_SIGN_PASSWORD MACOS_NOTARY_ISSUER_ID \
-                      MACOS_NOTARY_KEY_ID MACOS_NOTARY_KEY; do
-            [ -n "${!name}" ] || missing+=("${name}")
-          done
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::unset repository secrets: ${missing[*]}; refusing to publish an unsigned macOS binary."
-            exit 1
-          fi
-
   release:
-    needs: [signing]
+    # The signing keys and the tap token live in the `release` environment, which
+    # only `v*` tags may deploy to and which waits for the owner's approval, so no
+    # other branch, PR or workflow in this repo can read them.
+    environment: release
     permissions:
       contents: write
       id-token: write
@@ -50,6 +24,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # A missing signing secret does not fail the release on its own: GoReleaser
+      # reads an empty value as unset, so the `enabled` guard in .goreleaser.yaml
+      # would quietly skip notarization and publish an unsigned macOS binary that
+      # looks like every other release. Name the missing secrets up front instead.
+      # Only emptiness is tested; nothing is printed.
+      - name: Verify every signing secret is set
+        env:
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+        run: |
+          missing=()
+          for name in MACOS_SIGN_P12 MACOS_SIGN_PASSWORD MACOS_NOTARY_ISSUER_ID \
+                      MACOS_NOTARY_KEY_ID MACOS_NOTARY_KEY; do
+            [ -n "${!name}" ] || missing+=("${name}")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::unset secrets in the release environment: ${missing[*]}; refusing to publish an unsigned macOS binary."
+            exit 1
+          fi
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
           fetch-depth: 0 # this is important, otherwise it won't checkout the full tree (i.e. no previous tags)
