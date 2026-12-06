@@ -4,6 +4,7 @@ name: close-issues-and-mrs
 on:
   schedule:
     - cron: 45 21 * * FRI
+  workflow_dispatch:
 
 permissions: {}
 
