@@ -130,7 +130,7 @@ make clean              # Remove build artifacts and caches
 
 ## Code Conventions
 
-- Go 1.25+
+- Go 1.27+
 - Uses golangci-lint with extensive linters enabled
 - Line length limit: 140 characters
 - Error wrapping: use `fmt.Errorf("message: %w", err)` with sentinel errors
@@ -153,7 +153,7 @@ make clean              # Remove build artifacts and caches
 
 ## Active Technologies
 
-- Go 1.25+
+- Go 1.27+
 - cobra (github.com/spf13/cobra) – CLI framework
 - go-git (github.com/go-git/go-git/v5) – Pure Go Git implementation
 - fatih/color (github.com/fatih/color) – Terminal color output

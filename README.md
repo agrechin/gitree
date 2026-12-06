@@ -83,7 +83,7 @@ Download the latest release binaries from the [releases page](https://github.com
 
 ### Using Go Install
 
-If you have Go 1.25+ installed:
+If you have Go 1.27+ installed:
 
 ```bash
 go install github.com/andreygrechin/gitree/cmd/gitree@latest
