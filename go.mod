@@ -1,4 +1,4 @@
-module github.com/andreygrechin/gitree
+module github.com/agrechin/gitree
 
 go 1.27.4
 

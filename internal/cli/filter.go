@@ -1,6 +1,6 @@
 package cli
 
-import "github.com/andreygrechin/gitree/internal/models"
+import "github.com/agrechin/gitree/internal/models"
 
 // FilterOptions configures repository filtering behavior.
 type FilterOptions struct {

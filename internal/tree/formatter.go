@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/andreygrechin/gitree/internal/models"
+	"github.com/agrechin/gitree/internal/models"
 )
 
 // FormatOptions configures tree formatting behavior.

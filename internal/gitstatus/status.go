@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/andreygrechin/gitree/internal/models"
+	"github.com/agrechin/gitree/internal/models"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/go-git/go-git/v5"

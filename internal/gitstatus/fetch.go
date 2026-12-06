@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/andreygrechin/gitree/internal/models"
+	"github.com/agrechin/gitree/internal/models"
 	"github.com/go-git/go-git/v5"
 )
 

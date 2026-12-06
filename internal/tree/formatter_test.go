@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/andreygrechin/gitree/internal/models"
+	"github.com/agrechin/gitree/internal/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

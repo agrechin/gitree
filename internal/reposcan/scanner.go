@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/andreygrechin/gitree/internal/models"
+	"github.com/agrechin/gitree/internal/models"
 )
 
 // ScanOptions configures the directory scanning behavior.
