@@ -53,6 +53,7 @@ jobs:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
           fetch-depth: 0 # this is important, otherwise it won't checkout the full tree (i.e. no previous tags)
+          persist-credentials: false
       - name: Verify tag is on main
         run: |
           git fetch origin main
